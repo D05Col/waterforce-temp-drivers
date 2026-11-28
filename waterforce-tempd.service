@@ -1,0 +1,11 @@
+[Unit]
+Description=Feed CPU temperature to the AORUS WATERFORCE X AIO fan curve
+
+[Service]
+ExecStart=%h/.local/bin/waterforce-tempd
+# The firmware holds the last temperature it got, so never stay down.
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=default.target
