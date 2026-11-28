@@ -11,20 +11,25 @@ duty. This small daemon (standard-library Python) reads the CPU temperature (`k1
 
 ## Install
 
-You need write access to the cooler's hidraw node. See the udev rule below.
+```bash
+./install.sh
+```
+
+This asks for sudo, copies the script to `/usr/local/bin` and installs a systemd **system**
+service that starts at boot, before anyone logs in, and restarts if it dies. Run it again to
+update. It runs as root only so it can open the hidraw node. The unit drops every capability
+and only allows hidraw devices, no network and no writes to the filesystem.
+
+Check it with `systemctl status waterforce-tempd`. To remove it:
 
 ```bash
-ln -s "$PWD/waterforce-tempd" ~/.local/bin/waterforce-tempd
-ln -s "$PWD/waterforce-tempd.service" ~/.config/systemd/user/
-systemctl --user daemon-reload
-systemctl --user enable --now waterforce-tempd
+sudo systemctl disable --now waterforce-tempd
+sudo rm /usr/local/bin/waterforce-tempd /etc/systemd/system/waterforce-tempd.service
 ```
 
-udev rule (`/etc/udev/rules.d/70-waterforce.rules`, must sort before `73-seat-late.rules`):
-
-```
-SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1044", ATTRS{idProduct}=="7a4d", TAG+="uaccess"
-```
+It is a userspace daemon writing raw HID reports through `/dev/hidraw`, not a kernel driver.
+The in-kernel `gigabyte_waterforce` hwmon driver keeps working alongside it for read-only
+telemetry.
 
 Pick the profile itself with `aorus-fan set <profile>` (the omarchy plugin) or any tool that
 sends the `0xE5` + `0xB6` commands.
@@ -36,7 +41,7 @@ All output reports are report ID `0x99`, 6144 bytes, written to `/dev/hidrawN`.
 | Command | Bytes | Meaning |
 |---|---|---|
 | `0xE0` | `99 E0 00 <cpu °C> …` | Host CPU temperature that the fan curve uses. GCC sends it every ~1.6 s. |
-| `0xCD` | `99 CD …` | RGB / lighting (seen during a colour fade in the capture). |
+| `0xCD` | `99 CD <R> <G> <B>` | Set the LED colour. GCC animates effects (breathing) by streaming these about every 80 ms. |
 | `0xE5` | `99 E5 01 <fan>` / `99 E5 02 <pump>` | Select a built-in profile. |
 | `0xB6` | `99 B6` | Commit the profile. |
 | `0xDA` | `99 DA` | Status query (RPM, duty, coolant). |
@@ -50,3 +55,5 @@ Tested on an X360 with the Quiet profile: a fake 30 °C gives 32% duty, real ~40
 **The firmware has no timeout.** It holds the last temperature until a new one arrives. If the
 daemon stops while the CPU is cool, the fan stays slow under load. The systemd unit uses
 `Restart=always` for this reason.
+
+The LCD also shows the byte-3 temperature.

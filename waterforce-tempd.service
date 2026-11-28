@@ -2,10 +2,25 @@
 Description=Feed CPU temperature to the AORUS WATERFORCE X AIO fan curve
 
 [Service]
-ExecStart=%h/.local/bin/waterforce-tempd
+ExecStart=/usr/local/bin/waterforce-tempd
 # The firmware holds the last temperature it got, so never stay down.
 Restart=always
 RestartSec=2
 
+# Runs as root only to open the root-owned hidraw node; everything else is locked down.
+CapabilityBoundingSet=
+NoNewPrivileges=yes
+DevicePolicy=closed
+DeviceAllow=char-hidraw rw
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+MemoryDenyWriteExecute=yes
+
 [Install]
-WantedBy=default.target
+WantedBy=multi-user.target
