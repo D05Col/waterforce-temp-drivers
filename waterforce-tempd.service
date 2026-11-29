@@ -1,5 +1,6 @@
 [Unit]
 Description=Feed CPU temperature to the AORUS WATERFORCE X AIO fan curve
+Documentation=https://github.com/D05Col/waterforce-temp-drivers
 
 [Service]
 ExecStart=/usr/local/bin/waterforce-tempd
